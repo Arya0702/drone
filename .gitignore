@@ -37,3 +37,8 @@ Listings/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Python cache and machine-specific pySerial launchers
+__pycache__/
+*.pyc
+/.viewer-deps/bin/
