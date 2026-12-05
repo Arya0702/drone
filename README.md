@@ -12,6 +12,22 @@
 | 练习汇编控制板载 LED | [LED_Assembly/LED.uvprojx](LED_Assembly/LED.uvprojx) | Nucleo 的 PA5 板载 LED 练习。 |
 | 新建一个 Nucleo 工程 | [Template_Nucleo/Project.uvprojx](Template_Nucleo/Project.uvprojx) | 包含启动文件、时钟配置和基本目录结构。 |
 
+## Nucleo 模板的时钟配置
+
+集成驱动时，从 [Template_Nucleo 工程](Template_Nucleo/Project.uvprojx) 开始。模板使用板载 ST-LINK 的 **8 MHz 时钟输出（MCO）**，由 F401 的 PH0／OSC_IN 接收，再经 PLL 得到 **84 MHz 系统时钟**。
+
+| 配置位置 | 当时做的改动 |
+| --- | --- |
+| Keil → Options for Target → C/C++ → Define | 填入 `STM32F401xx,HSE_VALUE = 8000000`。`STM32F401xx` 选择 F401 的代码分支，`HSE_VALUE` 给软件计算频率用。 |
+| [system_stm32f4xx.c 的 PLL 参数](Template_Nucleo/User/system_stm32f4xx.c#L362-L369) | 注释掉原来包含 F401 的 `PLL_M = 25` 分支，给 F401 单独设置 `PLL_M = 8`。使用 `PLL_N = 336`、`PLL_P = 4`，所以 `8 MHz ÷ 8 × 336 ÷ 4 = 84 MHz`。 |
+| [system_stm32f4xx.c 的 SetSysClock()](Template_Nucleo/User/system_stm32f4xx.c#L652-L672) | 注释掉原来直接开启 HSE 的语句，改为先置位 `HSEBYP`，再置位 `HSEON`，然后等待硬件置位 `HSERDY`。 |
+
+[启动汇编](Template_Nucleo/Start/startup_stm32f401xx.s#L174-L182) 的执行顺序是 `Reset_Handler → SystemInit → __main → main`。配钟由 `SystemInit()` 调用 `SetSysClock()` 完成。成功切到 PLL 后，HCLK 为 84 MHz，APB1 为 42 MHz，APB2 为 84 MHz。TIM1 的输入时钟是 84 MHz，TIM3 走 APB1 的定时器倍频，输入时钟也是 84 MHz。两者再通过各自的预分频器得到计数频率。
+
+**板上时钟连线和芯片旁路位要分别确认。** 按 ST 手册，`MB1136 C-02` 及以后出厂默认接通 ST-LINK 的 MCO，`C-01` 默认未接通。具体修订号看板背面贴纸。F401 上电后 `HSEBYP` 默认是 0，由模板在启动时置 1。[ST 板卡手册 §7.9.1](https://www.st.com/resource/en/user_manual/dm00105823-nucleo-f401re-user-manual-stmicroelectronics.pdf#page=25) · [STM32F401 参考手册 §6.3.1](https://www.st.com/resource/en/reference_manual/DM00096844.pdf#page=103)
+
+**用转接板供电时，拔掉 USB 做一次冷启动。** [模板 main.c](Template_Nucleo/User/main.c#L3-L8) 把启动后的频率写到 `TestSystemClock`。`84000000` 表示已切到 PLL。如果等待 HSE 就绪超时，模板会留在内部 HSI，读数为 `16000000`。读取这次冷启动的值时，调试器应以不复位的方式附加。
+
 ## Nucleo 接线表
 
 `CN7-36` 表示 **CN7 排针的第 36 脚**。以下是当前代码已经使用的引脚。
