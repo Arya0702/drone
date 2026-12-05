@@ -35,10 +35,10 @@
 | GY-86 | SDA | **PC1 · CN7-36** | 软件 I²C 数据 |
 | GY-86 | SCL | **PC2 · CN7-35** | 软件 I²C 时钟 |
 | 乐迪 R8EF | **CH2 的 PPM 信号脚** | **PA6 · CN10-13** | TIM3_CH1 输入捕获。接收机切到蓝／紫灯模式后，CH2 输出 PPM |
-| 电调 1 | 油门信号线 | **PA8 · CN10-23** | TIM1_CH1 PWM 输出，C 和汇编工程均使用 |
-| 电调 2 | 油门信号线 | **PA9 · CN10-21** | TIM1_CH2 PWM 输出，C 工程 |
-| 电调 3 | 油门信号线 | **PA10 · CN10-33** | TIM1_CH3 PWM 输出，C 工程 |
-| 电调 4 | 油门信号线 | **PA11 · CN10-14** | TIM1_CH4 PWM 输出，C 工程 |
+| 电调 1 | 油门信号线 | **PA8 · CN10-23** | TIM1_CH1 PWM 输出，C 驱动参数 `throttle_us[0]`，汇编实验也使用这一路 |
+| 电调 2 | 油门信号线 | **PA9 · CN10-21** | TIM1_CH2 PWM 输出，C 驱动参数 `throttle_us[1]` |
+| 电调 3 | 油门信号线 | **PA10 · CN10-33** | TIM1_CH3 PWM 输出，C 驱动参数 `throttle_us[2]` |
+| 电调 4 | 油门信号线 | **PA11 · CN10-14** | TIM1_CH4 PWM 输出，C 驱动参数 `throttle_us[3]` |
 | 电机按键 | 板载 USER（B1） | **PC13** | 使用板载按键，无需额外接线 |
 | LED 练习 | 板载 LD2 | **PA5** | 使用板载 LED，无需额外接线 |
 | GY-86／接收机串口 | 电脑 USB | **板载 ST-LINK USB 口** | PA2／USART2_TX 已在板内接到 ST-LINK 虚拟串口 |
@@ -49,6 +49,21 @@
 
 后续集成预留 **PC6／PC7** 给 USART6 蓝牙（主控 TX、RX）。
 
+
+### T8FB 默认摇杆与 PPM 通道
+
+适用于左手油门（Mode 2）和默认通道映射。R8EF 切到蓝／紫灯模式后，将 `PPM/CH2` 的信号脚接到 Nucleo 的 **PA6（CN10-13，TIM3_CH1）**，接收机与主控共地。这根线传的是整帧，表中是解码后的前四路。
+
+| PPM 顺序 | 接收数组 | 摇杆动作 | 控制量 |
+| --- | --- | --- | --- |
+| CH1 | `out[0]` | 右杆左右 | 副翼／横滚（Roll） |
+| CH2 | `out[1]` | 右杆上下 | 升降／俯仰（Pitch） |
+| CH3 | `out[2]` | 左杆上下 | 油门（Throttle） |
+| CH4 | `out[3]` | 左杆左右 | 方向／偏航（Yaw） |
+
+`PPM/CH2` 是接收机上的插口，油门是帧内的 CH3。接收数组里的四路是遥控指令，四路电调的 PWM 由飞控根据这些输入计算后输出。
+
+[乐迪 T8FB 手册](https://www.radiolink.com/en/t8fb_bt_manual) · [乐迪 R8EF 手册](https://www.radiolink.com/en/r8ef_manual) · [Nucleo 排针表](https://www.st.com/resource/en/user_manual/dm00105823-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf#page=59)
 
 ## 怎样打开和测试
 
