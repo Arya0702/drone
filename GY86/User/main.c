@@ -149,16 +149,14 @@ int main(void)
             Telemetry_Send("GY86,ERR,I2C\r\n");
             continue;
         }
-        if (raw.AirPressure <= 0 || raw.AirPressure >= 0xFFFFFF ||
-            raw.Temp_MS <= 0 || raw.Temp_MS >= 0xFFFFFF ||
-            raw.MagneticX == -4096 || raw.MagneticY == -4096 || raw.MagneticZ == -4096)
+        if (raw.MagneticX == -4096 || raw.MagneticY == -4096 || raw.MagneticZ == -4096)
         {
             Telemetry_Send("GY86,ERR,SAMPLE\r\n");
             continue;
         }
         GY86_Convert(&raw, &data);
 
-        /* ACC[g], GYRO[deg/s], MAG[uT], pressure[Pa], MPU temp[C], MS temp[C]. */
+        /* ACC[g], GYRO[deg/s], MAG[uT], MPU temp[C]. */
         Telemetry_Send("GY86");
         Telemetry_Value(data.AccX_g);
         Telemetry_Value(data.AccY_g);
@@ -169,9 +167,7 @@ int main(void)
         Telemetry_Value(data.MagneticX_uT);
         Telemetry_Value(data.MagneticY_uT);
         Telemetry_Value(data.MagneticZ_uT);
-        Telemetry_Value(data.Pressure_Pa);
         Telemetry_Value(data.Temperature_MPU_C);
-        Telemetry_Value(data.Temperature_MS_C);
         Telemetry_Send("\r\n");
     }
 }

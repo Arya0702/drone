@@ -1,13 +1,14 @@
 # 四轴飞行器课程工程 · FHX 分支
 
-这里有五个面向 NUCLEO-F401RE 的独立 Keil 工程。先打开要调试的模块，按下面的表接线，再在 Keil 里编译和下载。
+这里有六个面向 NUCLEO-F401RE 的独立 Keil 工程。先打开要调试的模块，按下面的表接线，再在 Keil 里编译和下载。
 
 ## 从哪里开始
 
 | 我想做什么 | 打开哪个工程 | 目前状态 |
 | --- | --- | --- |
-| 读取 GY-86，看看传感器数据怎么变化 | [GY86/Project.uvprojx](GY86/Project.uvprojx) | 有 Python 窗口，可看三轴加速度、角速度、磁场、气压和两路温度。固件已通过编译和链接，窗口已用模拟数据验证，完整板卡到电脑的串口联测待确认。 |
+| 读取 GY-86，看看传感器数据怎么变化 | [GY86/Project.uvprojx](GY86/Project.uvprojx) | 有 Python 窗口，可看三轴加速度、角速度、磁场和 MPU6050 温度。 |
 | 读遥控器的四路舵量 | [My_Receiver/Project.uvprojx](My_Receiver/Project.uvprojx) | PA6（TIM3_CH1）接收 PPM，测试主程序通过板载 USB 串口输出四路数据。 |
+| 用 C 驱动四路电调 | [Motor/Project.uvprojx](Motor/Project.uvprojx) | PA8～PA11 输出四路 PWM，油门脉宽为 1000～2000 µs。 |
 | 学习用汇编输出电机 PWM | [Motor_Assembly/Project.uvprojx](Motor_Assembly/Project.uvprojx) | 单路电调信号实验，使用 PA8（TIM1_CH1）。 |
 | 练习汇编控制板载 LED | [LED_Assembly/LED.uvprojx](LED_Assembly/LED.uvprojx) | Nucleo 的 PA5 板载 LED 练习。 |
 | 新建一个 Nucleo 工程 | [Template_Nucleo/Project.uvprojx](Template_Nucleo/Project.uvprojx) | 包含启动文件、时钟配置和基本目录结构。 |
@@ -34,16 +35,19 @@
 | GY-86 | SDA | **PC1 · CN7-36** | 软件 I²C 数据 |
 | GY-86 | SCL | **PC2 · CN7-35** | 软件 I²C 时钟 |
 | 乐迪 R8EF | **CH2 的 PPM 信号脚** | **PA6 · CN10-13** | TIM3_CH1 输入捕获。接收机切到蓝／紫灯模式后，CH2 输出 PPM |
-| 单路电调 | 油门信号线 | **PA8 · CN10-23** | TIM1_CH1 PWM 输出 |
+| 电调 1 | 油门信号线 | **PA8 · CN10-23** | TIM1_CH1 PWM 输出，C 和汇编工程均使用 |
+| 电调 2 | 油门信号线 | **PA9 · CN10-21** | TIM1_CH2 PWM 输出，C 工程 |
+| 电调 3 | 油门信号线 | **PA10 · CN10-33** | TIM1_CH3 PWM 输出，C 工程 |
+| 电调 4 | 油门信号线 | **PA11 · CN10-14** | TIM1_CH4 PWM 输出，C 工程 |
 | 电机按键 | 板载 USER（B1） | **PC13** | 使用板载按键，无需额外接线 |
 | LED 练习 | 板载 LD2 | **PA5** | 使用板载 LED，无需额外接线 |
 | GY-86／接收机串口 | 电脑 USB | **板载 ST-LINK USB 口** | PA2／USART2_TX 已在板内接到 ST-LINK 虚拟串口 |
 
 - **先接共地。** GY-86、接收机、电调的信号地都接 Nucleo 的 GND，例如 **CN7-8** 或 **CN10-20**。各模块的电源脚按模块规格接电源。GY-86 的 SDA／SCL 使用 3.3 V 上拉，先确认模块是否已有上拉。CN7-36 受板上焊桥配置影响，接线前确认这一脚连到 PC1。
 - **若由转接板给 Nucleo 供电**，外部稳压 5 V 接 **E5V（CN7-6）**，JP5 短接 2–3，JP1 不装。需要用 ST-LINK 调试时，先接通外部电源，再插 USB。
-- **测电机前先拆桨。** PA8 只送油门信号，电调由自己的电源线供电。如果主控已有独立电源，电调信号插头的 BEC 正极线留空并绝缘。
+- **测电机前先拆桨。** PA8～PA11 只送油门信号，电调由自己的电源线供电。如果主控已有独立电源，电调信号插头的 BEC 正极线留空并绝缘。
 
-后续集成预留 **PA9／PA10／PA11** 给 TIM1_CH2–CH4，**PC6／PC7** 给 USART6 蓝牙（主控 TX、RX）。当前分支只有 PA8 单路电调实验，也没有蓝牙驱动。
+后续集成预留 **PC6／PC7** 给 USART6 蓝牙（主控 TX、RX）。
 
 
 ## 怎样打开和测试
@@ -53,6 +57,10 @@
 3. 要看 GY-86 曲线，烧录 GY86 工程后，在 Windows 上双击 [GY86/Open_GY86_Viewer.cmd](GY86/Open_GY86_Viewer.cmd)，选择 ST-LINK 虚拟串口并连接。串口使用 **115200、8N1**。
 
 仓库随附 [pySerial 3.5](.viewer-deps/pyserial-3.5.dist-info/LICENSE.txt)，双击启动时会自动加载。电脑仍需要带 Tkinter 的 Python 3。如果想直接运行脚本，可先执行 `python -m pip install pyserial`，再在 `GY86` 目录执行 `python gy86_viewer.py`。传感器参数见 [GY86 说明](GY86/README.md)。
+
+## Motor 怎么测试
+
+打开 [Motor 工程](Motor/Project.uvprojx) 并烧录。系统时钟达到 84 MHz 后，四路都先输出 1000 µs，约 3 秒后依次输出 1100、1200、1300、1400 µs，持续约 5 秒，再全部回到 1000 µs。各通道的 PWM 周期为 20 ms。可以在 PA8～PA11 用示波器或逻辑分析仪核对脉宽。复位后重新开始测试。
 
 ## My_Receiver 怎么测试
 

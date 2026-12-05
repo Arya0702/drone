@@ -19,14 +19,13 @@ PLOTS = (
     ("加速度", "g", ("X", "Y", "Z"), 1.0),
     ("角速度", "°/s", ("X", "Y", "Z"), 5.0),
     ("磁场", "µT", ("X", "Y", "Z"), 5.0),
-    ("气压", "Pa", ("气压",), 20.0),
 )
 COLORS = ("#a12e23", "#21703f", "#2a58a5")
 ERRORS = {
     b"CLOCK": "系统时钟未达到 84 MHz",
     b"INIT": "GY86 初始化失败，检查接线后复位",
     b"I2C": "I²C 读取失败",
-    b"SAMPLE": "ADC 读数无效或磁场超量程",
+    b"SAMPLE": "磁场超量程",
 }
 
 
@@ -37,7 +36,7 @@ def parse_packet(line):
         return None
     if len(fields) == 3 and fields[1] == b"ERR":
         return ERRORS.get(fields[2], "板端报告采样错误")
-    if len(fields) != 13:
+    if len(fields) != 11:
         return None
     try:
         sample = tuple(float(field) for field in fields[1:])
@@ -55,7 +54,7 @@ class Viewer:
         self.last_packet = 0.0
         self.port_name = tk.StringVar()
         self.status = tk.StringVar(value="请选择 ST-LINK 虚拟串口")
-        self.temperature = tk.StringVar(value="两路温度：—")
+        self.temperature = tk.StringVar(value="MPU 温度：—")
         self.plots = []
 
         root.title("GY86 传感器数据")
@@ -81,7 +80,8 @@ class Viewer:
             grid.rowconfigure(index, weight=1, uniform="plot")
         for index, (name, unit, axes, minimum_span) in enumerate(PLOTS):
             pane = ttk.LabelFrame(grid, text=f"{name}（{unit}）", padding=5)
-            pane.grid(row=index // 2, column=index % 2, sticky="nsew", padx=4, pady=4)
+            pane.grid(row=index // 2, column=index % 2, columnspan=2 if index == 2 else 1,
+                      sticky="nsew", padx=4, pady=4)
             canvas = tk.Canvas(pane, background="white", highlightthickness=0)
             canvas.pack(fill="both", expand=True)
             label = ttk.Label(pane, text="—")
@@ -208,7 +208,7 @@ class Viewer:
             for axis_index, (axis, color) in enumerate(zip(axes, COLORS)):
                 canvas.create_text(right - 12 - 22 * axis_index, top + 10, text=axis, fill=color)
         self.temperature.set(
-            f"MPU {sample[10]:.2f} °C    MS5611 {sample[11]:.2f} °C" if sample else "两路温度：—"
+            f"MPU 温度：{sample[9]:.2f} °C" if sample else "MPU 温度：—"
         )
 
     def close(self):
