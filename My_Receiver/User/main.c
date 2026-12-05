@@ -80,7 +80,7 @@ int main(void)
     receiver_started = SystemCoreClock == 84000000U;
     if (receiver_started)
     {
-        TIM3_Init();
+        Receiver_Init();
     }
 
     /* 每 50 ms 发一行。SysTick_CTRL (+0x00) 使能计数，不开启中断。 */
