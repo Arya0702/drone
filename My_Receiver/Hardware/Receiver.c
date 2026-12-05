@@ -16,7 +16,7 @@ static volatile uint32_t last_release_time = 0U;/*上次有效帧发布时间戳
 static volatile uint32_t timebase_us = 0U;	//统一时间戳基值，32位数计时范围：0~71.58min
 static volatile bool have_frame = false;	//数据帧就绪标志
 
-void TIM3_Init(void)			
+void Receiver_Init(void)			
 {
 	uint32_t aircr;					//用于内核外设寄存器AIRCR的赋值
 	
