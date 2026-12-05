@@ -7,7 +7,7 @@
 | 我想做什么 | 打开哪个工程 | 目前状态 |
 | --- | --- | --- |
 | 读取 GY-86，看看传感器数据怎么变化 | [GY86/Project.uvprojx](GY86/Project.uvprojx) | 有 Python 窗口，可看三轴加速度、角速度、磁场、气压和两路温度。固件已通过编译和链接，窗口已用模拟数据验证，完整板卡到电脑的串口联测待确认。 |
-| 读遥控器的四路舵量 | [My_Receiver/Project.uvprojx](My_Receiver/Project.uvprojx) | **正在调试，仍有未修的 BUG。** PPM 输入分配在 PA6（TIM3_CH1），修复并验证后再用于集成。 |
+| 读遥控器的四路舵量 | [My_Receiver/Project.uvprojx](My_Receiver/Project.uvprojx) | PA6（TIM3_CH1）接收 PPM，测试主程序通过板载 USB 串口输出四路数据。 |
 | 学习用汇编输出电机 PWM | [Motor_Assembly/Project.uvprojx](Motor_Assembly/Project.uvprojx) | 单路电调信号实验，使用 PA8（TIM1_CH1）。 |
 | 练习汇编控制板载 LED | [LED_Assembly/LED.uvprojx](LED_Assembly/LED.uvprojx) | Nucleo 的 PA5 板载 LED 练习。 |
 | 新建一个 Nucleo 工程 | [Template_Nucleo/Project.uvprojx](Template_Nucleo/Project.uvprojx) | 包含启动文件、时钟配置和基本目录结构。 |
@@ -24,7 +24,7 @@
 | 单路电调 | 油门信号线 | **PA8 · CN10-23** | TIM1_CH1 PWM 输出 |
 | 电机按键 | 板载 USER（B1） | **PC13** | 使用板载按键，无需额外接线 |
 | LED 练习 | 板载 LD2 | **PA5** | 使用板载 LED，无需额外接线 |
-| GY-86 可视化 | 电脑 USB | **板载 ST-LINK USB 口** | PA2／USART2_TX 已在板内接到 ST-LINK 虚拟串口 |
+| GY-86／接收机串口 | 电脑 USB | **板载 ST-LINK USB 口** | PA2／USART2_TX 已在板内接到 ST-LINK 虚拟串口 |
 
 - **先接共地。** GY-86、接收机、电调的信号地都接 Nucleo 的 GND，例如 **CN7-8** 或 **CN10-20**。各模块的电源脚按模块规格接电源。GY-86 的 SDA／SCL 使用 3.3 V 上拉，先确认模块是否已有上拉。CN7-36 受板上焊桥配置影响，接线前确认这一脚连到 PC1。
 - **若由转接板给 Nucleo 供电**，外部稳压 5 V 接 **E5V（CN7-6）**，JP5 短接 2–3，JP1 不装。需要用 ST-LINK 调试时，先接通外部电源，再插 USB。
@@ -42,15 +42,13 @@
 
 仓库随附 [pySerial 3.5](.viewer-deps/pyserial-3.5.dist-info/LICENSE.txt)，双击启动时会自动加载。电脑仍需要带 Tkinter 的 Python 3。如果想直接运行脚本，可先执行 `python -m pip install pyserial`，再在 `GY86` 目录执行 `python gy86_viewer.py`。传感器参数见 [GY86 说明](GY86/README.md)。
 
-## My_Receiver 待完成
+## My_Receiver 怎么测试
 
-TIM3 只有 16 位。捕获边沿与计数回绕接近时，时间戳还有可能算错。修好后优先验证三件事：
+1. 用 Keil 打开 [My_Receiver 工程](My_Receiver/Project.uvprojx)。使用 ARM Compiler 5 时，在 **Options for Target → C/C++** 启用 **C99 Mode**，再编译、烧录。测试固件按 84 MHz 系统时钟运行。
+2. 将 R8EF 的 **CH2／PPM 信号接 PA6（CN10-13）**，接收机与 Nucleo 共地。用 USB 数据线把板载 ST-LINK 接到电脑，在串口助手打开对应的 COM 口，设为 **115200、8N1**。
+3. 逐个拨动摇杆，看对应通道的数值是否变化。正常时每 50 ms 输出一行，例如 `PPM,1100,1500,1500,1900`，数值单位为微秒。拔掉 PPM 信号线，等待约 100 ms 后应开始出现 `PPM,INVALID`。接回后确认能重新收帧。手头已有之前的 PPM Python 窗口时，也可以用它读同一串口。
 
-- 拨动一个摇杆，观察对应的一路舵量，确认通道顺序。
-- 连续接收多帧，确认跨计数回绕时舵量依然有效。
-- 断开 PPM 信号，确认超过 100 ms 后数据失效，接回后能重新同步。
-
-当前接收机的 `main.c` 只启动接收驱动，串口输出与舵量窗口还未接入这个工程。
+这份驱动仍待上板验证。特别是 TIM3 刚回绕、`CCR1` 与 `CNT` 恰好相等时，捕获时间戳仍可能少算一圈。
 
 ## 目录怎么看
 
