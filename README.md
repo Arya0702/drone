@@ -1,7 +1,5 @@
 # drone-test12 台架联调
 
-打开 [drone-test12.uvprojx](drone-test12.uvprojx)，选同名目标，按 F7 构建。板载 ST-LINK 通过 SWD 下载。未实际连接开发板，以下为验收步骤。先拆桨、固定机架，断开电调动力电源，用逻辑分析仪验证输出。禁止带动力暂停 CPU，定时器可能持续输出。
-
 ## 工程配置
 
 - NUCLEO-F401RE，STM32F401RETx，MDK 5.24，ARMCC 5.06 update 5，C99，Keil.STM32F4xx_DFP 2.16.0。生成 [HEX](Objects/drone-test12.hex) 和 [AXF](Objects/drone-test12.axf)。见 [重建日志](build.txt)。
